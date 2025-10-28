@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verilmeyen Toplananı Bulma Testi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Nunito (daha yumuşak, oyuna uygun bir font) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Quicksand:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* Tasarıma uygun fontu uygula */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0f4f8; /* Hafif mavi-gri arka plan */
+        }
+        
+        /* Ana kart için gölgeler ve yuvarlak köşeler */
+        .quiz-card {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border-radius: 2rem; /* 32px */
+            border: 1px solid #e5e7eb;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Görseldeki gibi kareli arka plan */
+        .grid-background {
+            background-image:
+                linear-gradient(to right, rgba(203, 213, 225, 0.5) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(203, 213, 225, 0.5) 1px, transparent 1px);
+            background-size: 2rem 2rem; /* 32px 32px */
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        /* İçeriğin arka planın üzerinde kalmasını sağla */
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Seçenek butonları için alt gölge (3D efekti) */
+        .option-button {
+            box-shadow: 0 5px 0 0 #a0a0a0; /* Varsayılan gölge */
+            transition: all 0.1s ease-in-out;
+        }
+        
+        .option-button:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 0 #a0a0a0;
+        }
+        
+        /* Renklere göre özel gölgeler */
+        .btn-blue { background-color: #3b82f6; box-shadow: 0 5px 0 0 #1d4ed8; }
+        .btn-blue:active { box-shadow: 0 2px 0 0 #1d4ed8; }
+        
+        .btn-pink { background-color: #ec4899; box-shadow: 0 5px 0 0 #be185d; }
+        .btn-pink:active { box-shadow: 0 2px 0 0 #be185d; }
+        
+        .btn-green { background-color: #22c55e; box-shadow: 0 5px 0 0 #15803d; }
+        .btn-green:active { box-shadow: 0 2px 0 0 #15803d; }
+        
+        .btn-yellow { background-color: #f59e0b; box-shadow: 0 5px 0 0 #b45309; }
+        .btn-yellow:active { box-shadow: 0 2px 0 0 #b45309; }
+
+        /* Geri bildirim mesajları için stil */
+        .feedback {
+            font-family: 'Quicksand', sans-serif; /* Fontu Quicksand olarak değiştir */
+            font-size: 2rem; /* 32px */
+            font-weight: 700; /* Quicksand için 700 weight */
+            text-align: center;
+            margin-top: 1rem;
+            height: 40px; /* Titremeyi önlemek için sabit yükseklik */
+        }
+        
+        .correct { color: #22c55e; }
+        .incorrect { color: #ef4444; }
+
+        /* Modal (Test Sonu Ekranı) */
+        .modal {
+            display: none; /* Başlangıçta gizli */
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: #ffffff;
+            margin: auto;
+            padding: 2.5rem; /* 40px */
+            border-radius: 2rem; /* 32px */
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            animation: modal-pop 0.3s ease-out;
+        }
+
+        @keyframes modal-pop {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="quiz-card w-full max-w-md bg-white p-6 sm:p-8">
+        <!-- Kareli Arka Plan -->
+        <div class="grid-background"></div>
+
+        <!-- İçerik -->
+        <div class="content-wrapper">
+            <!-- Üst Bilgi: Canlar ve Soru Sayacı -->
+            <div class="flex justify-between items-center mb-6">
+                <!-- Canlar -->
+                <div id="lives-container" class="text-3xl space-x-1">
+                    <!-- Canlar JS ile eklenecek -->
+                </div>
+                <!-- Soru Sayacı -->
+                <div id="question-counter" class="text-lg font-bold bg-gray-200 text-gray-700 px-4 py-2 rounded-full">
+                    1 / 12
+                </div>
+            </div>
+
+            <!-- Soru Alanı -->
+            <div class="my-8 sm:my-12">
+                <h2 id="question-text" class="text-4xl sm:text-5xl font-black text-center text-blue-900 leading-tight">
+                    2033 + ? = 2736
+                </h2>
+            </div>
+
+            <!-- Seçenekler -->
+            <div id="options-container" class="grid grid-cols-2 gap-4 sm:gap-6">
+                <!-- Seçenekler JS ile eklenecek -->
+            </div>
+
+            <!-- Geri Bildirim Alanı (Doğru/Yanlış) -->
+            <div id="feedback-message" class="feedback"></div>
+
+        </div>
+    </div>
+
+    <!-- Test Sonu Modalı -->
+    <div id="end-game-modal" class="modal">
+        <div class="modal-content shadow-xl">
+            <div id="star-rating" class="text-6xl mb-4">
+                <!-- Yıldızlar JS ile eklenecek -->
+            </div>
+            <h2 id="final-score-text" class="text-2xl font-bold text-gray-800 mb-2">
+                Tebrikler!
+            </h2>
+            <p id="final-score-detail" class="text-lg text-gray-600 mb-8">
+                <!-- Detaylı skor JS ile eklenecek -->
+            </p>
+            <button id="restart-button" class="w-full bg-blue-600 text-white text-2xl font-bold py-4 px-6 rounded-2xl shadow-lg transform transition-transform hover:scale-105 active:scale-95">
+                Yeniden Başla
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- Soru Bankası ---
+        const questions = [
+            { question: "2033 + ? = 2736", options: [725, 716, 703, 729], answer: 703 },
+            { question: "1500 + ? = 4500", options: [2500, 3000, 3500, 2000], answer: 3000 },
+            { question: "? + 500 = 1200", options: [600, 800, 700, 750], answer: 700 },
+            { question: "3210 + ? = 5555", options: [2345, 2340, 2355, 2305], answer: 2345 },
+            { question: "? + 1234 = 4321", options: [3187, 3087, 3077, 3177], answer: 3087 },
+            { question: "450 + ? = 1000", options: [650, 500, 450, 550], answer: 550 },
+            { question: "6200 + ? = 8000", options: [1700, 1800, 1900, 1600], answer: 1800 },
+            { question: "? + 2250 = 3750", options: [1500, 1250, 1750, 1400], answer: 1500 },
+            { question: "1001 + ? = 2002", options: [1011, 1000, 1001, 1010], answer: 1001 },
+            { question: "? + 3333 = 6000", options: [2777, 2666, 2677, 2667], answer: 2667 },
+            { question: "5050 + ? = 9090", options: [4000, 4040, 4440, 4004], answer: 4040 },
+            { question: "? + 900 = 2100", options: [1100, 1300, 1200, 1150], answer: 1200 }
+        ];
+
+        // --- Oyun Değişkenleri ---
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        let score = 0;
+        let isChecking = false; // Cevap kontrol edilirken tekrar tıklamayı önler
+
+        // --- DOM Elementleri ---
+        const livesContainer = document.getElementById('lives-container');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const endGameModal = document.getElementById('end-game-modal');
+        const starRating = document.getElementById('star-rating');
+        const finalScoreDetail = document.getElementById('final-score-detail');
+        const restartButton = document.getElementById('restart-button');
+
+        // --- Fonksiyonlar ---
+
+        /** Oyunu başlatan veya bir sonraki soruya geçen fonksiyon */
+        function loadQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                endGame(); // Tüm sorular bittiyse oyunu bitir
+                return;
+            }
+
+            isChecking = false; // Yeni soru için tıklamayı aç
+            feedbackMessage.textContent = ''; // Geri bildirimi temizle
+            
+            const currentQuestion = questions[currentQuestionIndex];
+
+            // Soru ve sayaç metnini güncelle
+            questionText.textContent = currentQuestion.question;
+            questionCounter.textContent = `${currentQuestionIndex + 1} / ${questions.length}`;
+
+            // Seçenek butonlarını temizle ve yeniden oluştur
+            optionsContainer.innerHTML = '';
+            const colors = ['btn-blue', 'btn-pink', 'btn-green', 'btn-yellow'];
+            
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                // Temel buton stilleri + renk stili
+                button.className = `option-button w-full text-white text-3xl font-bold p-5 sm:p-6 rounded-2xl ${colors[index]}`;
+                button.onclick = () => checkAnswer(option, button);
+                optionsContainer.appendChild(button);
+            });
+
+            updateLives(); // Canları güncelle
+        }
+
+        /** Can göstergesini günceller */
+        function updateLives() {
+            livesContainer.innerHTML = ''; // Öncekileri temizle
+            if (lives > 0) {
+                livesContainer.textContent = '✏️'.repeat(lives);
+            } else {
+                livesContainer.textContent = '💔'; // Can biterse
+            }
+        }
+
+        /** Cevabı kontrol eder */
+        function checkAnswer(selectedOption, buttonElement) {
+            if (isChecking) return; // Zaten bir cevap kontrol ediliyorsa çık
+            isChecking = true; // Kontrol başladığını belirt
+            
+            // Tüm butonları pasif hale getir
+            Array.from(optionsContainer.children).forEach(btn => btn.disabled = true);
+
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            if (selectedOption === currentQuestion.answer) {
+                // Cevap DOĞRU
+                score++;
+                feedbackMessage.textContent = 'Doğru!';
+                feedbackMessage.className = 'feedback correct';
+                // Doğru butonu vurgula (Örn: sallanma efekti)
+                buttonElement.classList.add('animate-pulse'); 
+            } else {
+                // Cevap YANLIŞ
+                lives--;
+                feedbackMessage.textContent = 'Yanlış!';
+                feedbackMessage.className = 'feedback incorrect';
+                // Yanlış butonu vurgula (Örn: titreşim efekti)
+                buttonElement.classList.add('animate-bounce'); // Basit bir efekt
+
+                // Doğru cevabı göster
+                Array.from(optionsContainer.children).forEach(btn => {
+                    if (parseInt(btn.textContent) === currentQuestion.answer) {
+                        btn.classList.add('animate-pulse'); // Doğru olanı belirt
+                    }
+                });
+                
+                updateLives(); // Canları azalt
+            }
+
+            // Bir süre bekleyip sonraki soruya geç veya oyunu bitir
+            setTimeout(() => {
+                if (lives === 0) {
+                    endGame(); // Can bittiyse oyunu bitir
+                } else {
+                    currentQuestionIndex++; // Sonraki soruya geç
+                    loadQuestion();
+                }
+            }, 1500); // 1.5 saniye bekle
+        }
+
+        /** Oyunu bitirir ve sonuç ekranını gösterir */
+        function endGame() {
+            let stars = '';
+            if (score >= 10) {
+                stars = '⭐⭐⭐'; // 10-12 Doğru
+            } else if (score >= 6) {
+                stars = '⭐⭐'; // 6-9 Doğru
+            } else if (score >= 1) {
+                stars = '⭐'; // 1-5 Doğru
+            } else {
+                stars = '😔'; // 0 Doğru
+            }
+            
+            starRating.textContent = stars;
+            finalScoreDetail.textContent = `${questions.length} sorudan ${score} tanesini doğru bildin!`;
+            
+            endGameModal.style.display = 'flex'; // Modalı görünür yap
+        }
+
+        /** Oyunu yeniden başlatır */
+        function restartGame() {
+            currentQuestionIndex = 0;
+            lives = 4;
+            score = 0;
+            isChecking = false;
+            endGameModal.style.display = 'none'; // Modalı gizle
+            loadQuestion(); // İlk soruyu yükle
+        }
+
+        // --- Olay Dinleyicileri ---
+        restartButton.addEventListener('click', restartGame);
+
+        // --- Oyunu Başlat ---
+        loadQuestion();
+        
+    </script>
+</body>
+</html>
+
